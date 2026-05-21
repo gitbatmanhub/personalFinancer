@@ -10,6 +10,7 @@ export const cardSchema = z
     availableBalance: z.number().min(0, 'El saldo inicial no puede ser negativo'),
     creditLimit: z.number().optional(),
     currentDebt: z.number().min(0, 'La deuda no puede ser negativa'),
+    monthlyDebtBase: z.number().min(0, 'La deuda mensual no puede ser negativa').optional(),
     color: z.string().min(1),
     icon: z.string().min(1),
     statementDate: z.string().optional(),
@@ -23,10 +24,23 @@ export const cardSchema = z
         message: 'El credito total es obligatorio',
       });
     }
+
+    if (
+      card.type === 'credit' &&
+      card.monthlyDebtBase !== undefined &&
+      card.monthlyDebtBase > card.currentDebt
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['monthlyDebtBase'],
+        message: 'La deuda mensual no puede superar la deuda actual',
+      });
+    }
   });
 
 export const transactionSchema = z.object({
   amount: positiveAmount,
+  installments: z.number().int('Usa cuotas completas').min(1, 'Debe existir al menos una cuota').optional(),
   type: z.enum(['income', 'expense', 'debtPayment', 'adjustment']),
   category: z.string().trim().min(1, 'La categoria es obligatoria'),
   description: z.string().trim().min(1, 'La descripcion es obligatoria'),

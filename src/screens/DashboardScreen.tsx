@@ -25,7 +25,7 @@ export function DashboardScreen() {
   const companions = useFinanceStore((state) => state.companions);
   const transactions = useFinanceStore((state) => state.transactions);
   const sharedDebtEntries = useFinanceStore((state) => state.sharedDebtEntries);
-  const summary = getFinancialSummary(cards, sharedDebtEntries);
+  const summary = getFinancialSummary(cards, sharedDebtEntries, transactions);
   const balances = getCompanionBalances(sharedDebtEntries);
   const latestTransactions = transactions.slice(0, 4);
   const chartWidth = Math.max(280, width - 62);
@@ -60,6 +60,7 @@ export function DashboardScreen() {
 
       <View style={styles.metrics}>
         <MetricTile label="Deuda total" value={formatCurrency(summary.totalDebt)} accent={colors.debt} />
+        <MetricTile label="Deuda del mes" value={formatCurrency(summary.monthlyDebt)} accent={colors.warning} />
         <MetricTile label="Credito total" value={formatCurrency(summary.totalCredit)} accent={colors.credit} />
         <MetricTile
           label="Credito disponible"

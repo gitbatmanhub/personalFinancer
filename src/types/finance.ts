@@ -11,6 +11,7 @@ export interface FinanceCard {
   availableBalance: number;
   creditLimit?: number;
   currentDebt: number;
+  monthlyDebtBase?: number;
   color: string;
   icon: string;
   statementDate?: string;
@@ -20,6 +21,7 @@ export interface FinanceCard {
 export interface Transaction {
   id: string;
   amount: number;
+  installments?: number;
   type: TransactionType;
   category: string;
   description: string;
@@ -50,6 +52,7 @@ export interface FinancialSummary {
   availableCredit: number;
   creditUsagePercent: number;
   creditDebt: number;
+  monthlyDebt: number;
   debitBalance: number;
   debitDebt: number;
   totalDebt: number;

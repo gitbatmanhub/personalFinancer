@@ -12,7 +12,8 @@ export function SummaryScreen() {
   const colors = usePalette();
   const cards = useFinanceStore((state) => state.cards);
   const entries = useFinanceStore((state) => state.sharedDebtEntries);
-  const summary = getFinancialSummary(cards, entries);
+  const transactions = useFinanceStore((state) => state.transactions);
+  const summary = getFinancialSummary(cards, entries, transactions);
 
   return (
     <ScreenLayout>
@@ -20,6 +21,7 @@ export function SummaryScreen() {
       <View style={styles.metrics}>
         <MetricTile label="Balance neto" value={formatCurrency(summary.netBalance)} accent={colors.chart} />
         <MetricTile label="Deuda total" value={formatCurrency(summary.totalDebt)} accent={colors.debt} />
+        <MetricTile label="Deuda del mes" value={formatCurrency(summary.monthlyDebt)} accent={colors.warning} />
         <MetricTile label="Por cobrar" value={formatCurrency(summary.receivables)} accent={colors.warning} />
         <MetricTile label="Saldo debito" value={formatCurrency(summary.debitBalance)} accent={colors.debit} />
       </View>
@@ -27,6 +29,7 @@ export function SummaryScreen() {
         <Text style={[styles.title, { color: colors.text }]}>Credito</Text>
         <SummaryLine label="Limite total" value={formatCurrency(summary.totalCredit)} />
         <SummaryLine label="Usado" value={formatCurrency(summary.usedCredit)} />
+        <SummaryLine label="Deuda del mes" value={formatCurrency(summary.monthlyDebt)} />
         <SummaryLine label="Disponible" value={formatCurrency(summary.availableCredit)} />
         <SummaryLine label="Uso" value={`${summary.creditUsagePercent.toFixed(1)}%`} />
       </View>

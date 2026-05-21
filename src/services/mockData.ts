@@ -67,6 +67,7 @@ export const mockTransactions: Transaction[] = [
   {
     id: 'tx-stream',
     amount: 18.9,
+    installments: 1,
     type: 'expense',
     category: 'Servicios',
     description: 'Suscripcion',

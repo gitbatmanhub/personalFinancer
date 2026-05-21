@@ -18,7 +18,7 @@ import {
   Transaction,
   TransactionDraft,
 } from '../types/finance';
-import { applyTransactionToCard } from '../utils/finance';
+import { applyTransactionToCard, reverseTransactionFromCard } from '../utils/finance';
 import { createId } from '../utils/ids';
 import { toIsoDate } from '../utils/format';
 
@@ -40,6 +40,8 @@ interface FinanceState {
   updateCard: (id: string, draft: CardDraft) => void;
   deleteCard: (id: string) => void;
   addTransaction: (draft: TransactionDraft) => void;
+  updateTransaction: (id: string, draft: TransactionDraft) => void;
+  deleteTransaction: (id: string) => void;
   addCompanion: (draft: CompanionDraft) => void;
   updateCompanion: (id: string, draft: CompanionDraft) => void;
   deleteCompanion: (id: string) => void;
@@ -67,10 +69,21 @@ export const useFinanceStore = create<FinanceState>()(
           cards: state.cards.map((card) => (card.id === id ? { ...draft, id } : card)),
         })),
       deleteCard: (id) =>
-        set((state) => ({
-          cards: state.cards.filter((card) => card.id !== id),
-          transactions: state.transactions.filter((transaction) => transaction.cardId !== id),
-        })),
+        set((state) => {
+          const transactionIds = new Set(
+            state.transactions
+              .filter((transaction) => transaction.cardId === id)
+              .map((transaction) => transaction.id),
+          );
+
+          return {
+            cards: state.cards.filter((card) => card.id !== id),
+            transactions: state.transactions.filter((transaction) => transaction.cardId !== id),
+            sharedDebtEntries: state.sharedDebtEntries.filter(
+              (entry) => !entry.transactionId || !transactionIds.has(entry.transactionId),
+            ),
+          };
+        }),
       addTransaction: (draft) =>
         set((state) => {
           const id = createId('tx');
@@ -95,6 +108,55 @@ export const useFinanceStore = create<FinanceState>()(
                     ...state.sharedDebtEntries,
                   ]
                 : state.sharedDebtEntries,
+          };
+        }),
+      updateTransaction: (id, draft) =>
+        set((state) => {
+          const previous = state.transactions.find((transaction) => transaction.id === id);
+          if (!previous) {
+            return state;
+          }
+
+          const linkedEntry = state.sharedDebtEntries.find((entry) => entry.transactionId === id);
+          const transaction: Transaction = {
+            ...draft,
+            id,
+            companionId:
+              linkedEntry?.kind === 'payment' ? previous.companionId : draft.companionId,
+          };
+          const reversedCards = state.cards.map((card) =>
+            card.id === previous.cardId ? reverseTransactionFromCard(card, previous) : card,
+          );
+
+          return {
+            cards: reversedCards.map((card) =>
+              card.id === transaction.cardId ? applyTransactionToCard(card, transaction) : card,
+            ),
+            transactions: state.transactions.map((candidate) =>
+              candidate.id === id ? transaction : candidate,
+            ),
+            sharedDebtEntries: updateLinkedDebtEntries(
+              state.sharedDebtEntries,
+              previous,
+              transaction,
+            ),
+          };
+        }),
+      deleteTransaction: (id) =>
+        set((state) => {
+          const transaction = state.transactions.find((candidate) => candidate.id === id);
+          if (!transaction) {
+            return state;
+          }
+
+          return {
+            cards: state.cards.map((card) =>
+              card.id === transaction.cardId ? reverseTransactionFromCard(card, transaction) : card,
+            ),
+            transactions: state.transactions.filter((candidate) => candidate.id !== id),
+            sharedDebtEntries: state.sharedDebtEntries.filter(
+              (entry) => entry.transactionId !== id,
+            ),
           };
         }),
       addCompanion: (draft) =>
@@ -163,3 +225,62 @@ export const useFinanceStore = create<FinanceState>()(
     },
   ),
 );
+
+const updateLinkedDebtEntries = (
+  entries: SharedDebtEntry[],
+  previous: Transaction,
+  next: Transaction,
+): SharedDebtEntry[] => {
+  const linkedEntry = entries.find((entry) => entry.transactionId === previous.id);
+
+  if (linkedEntry?.kind === 'payment') {
+    return entries.map((entry) =>
+      entry.id === linkedEntry.id
+        ? {
+            ...entry,
+            amount: next.amount,
+            date: next.date,
+            description: next.description,
+          }
+        : entry,
+    );
+  }
+
+  const remainsDelegatedExpense = next.type === 'expense' && Boolean(next.companionId);
+
+  if (linkedEntry?.kind === 'charge') {
+    if (!remainsDelegatedExpense || !next.companionId) {
+      return entries.filter((entry) => entry.id !== linkedEntry.id);
+    }
+
+    const companionId = next.companionId;
+    return entries.map((entry) =>
+      entry.id === linkedEntry.id
+        ? {
+            ...entry,
+            companionId,
+            amount: next.amount,
+            date: next.date,
+            description: next.description,
+          }
+        : entry,
+    );
+  }
+
+  if (remainsDelegatedExpense && next.companionId) {
+    return [
+      {
+        id: createId('debt'),
+        companionId: next.companionId,
+        kind: 'charge',
+        amount: next.amount,
+        date: next.date,
+        transactionId: next.id,
+        description: next.description,
+      },
+      ...entries,
+    ];
+  }
+
+  return entries;
+};

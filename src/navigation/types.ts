@@ -12,7 +12,7 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabsParamList>;
   CardDetail: { cardId: string };
   CardForm: { cardId?: string } | undefined;
-  TransactionForm: undefined;
+  TransactionForm: { transactionId?: string } | undefined;
   CompanionDetail: { companionId: string };
   CompanionForm: { companionId?: string } | undefined;
   Summary: undefined;

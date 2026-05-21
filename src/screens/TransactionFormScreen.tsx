@@ -17,31 +17,49 @@ import { TransactionFormValues, transactionSchema } from '../utils/forms';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransactionForm'>;
 
-export function TransactionFormScreen({ navigation }: Props) {
+export function TransactionFormScreen({ navigation, route }: Props) {
   const colors = usePalette();
   const cards = useFinanceStore((state) => state.cards);
   const companions = useFinanceStore((state) => state.companions);
+  const transactions = useFinanceStore((state) => state.transactions);
   const addTransaction = useFinanceStore((state) => state.addTransaction);
+  const updateTransaction = useFinanceStore((state) => state.updateTransaction);
+  const transaction = transactions.find((candidate) => candidate.id === route.params?.transactionId);
   const { control, handleSubmit, watch } = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
     defaultValues: {
-      amount: 0,
-      type: 'expense',
-      category: categories[0],
-      description: '',
-      date: toIsoDate(),
-      cardId: cards[0]?.id ?? '',
-      companionId: '',
+      amount: transaction?.amount ?? 0,
+      installments: transaction?.installments ?? 1,
+      type: transaction?.type ?? 'expense',
+      category: transaction?.category ?? categories[0],
+      description: transaction?.description ?? '',
+      date: transaction?.date ?? toIsoDate(),
+      cardId: transaction?.cardId ?? cards[0]?.id ?? '',
+      companionId: transaction?.companionId ?? '',
     },
   });
   const transactionType = watch('type');
+  const selectedCardId = watch('cardId');
+  const selectedCard = cards.find((card) => card.id === selectedCardId);
+  const supportsInstallments = transactionType === 'expense' && selectedCard?.type === 'credit';
 
   const onSubmit = (values: TransactionFormValues) => {
-    addTransaction({
+    const draft = {
       ...values,
+      installments: supportsInstallments ? values.installments ?? 1 : undefined,
       companionId:
-        values.type === 'expense' && values.companionId ? values.companionId : undefined,
-    });
+        values.type === 'expense' && values.companionId
+          ? values.companionId
+          : transaction && transaction.type !== 'expense'
+            ? transaction.companionId
+            : undefined,
+    };
+
+    if (transaction) {
+      updateTransaction(transaction.id, draft);
+    } else {
+      addTransaction(draft);
+    }
     navigation.goBack();
   };
 
@@ -95,6 +113,16 @@ export function TransactionFormScreen({ navigation }: Props) {
           />
         )}
       />
+      {supportsInstallments ? (
+        <ControlledField
+          control={control}
+          name="installments"
+          label="Cuotas"
+          keyboardType="number-pad"
+          placeholder="1"
+          numeric
+        />
+      ) : null}
       {transactionType === 'expense' && companions.length ? (
         <Controller
           control={control}
@@ -116,7 +144,11 @@ export function TransactionFormScreen({ navigation }: Props) {
           Solo los gastos pueden crear deuda compartida.
         </Text>
       )}
-      <PrimaryButton label="Guardar movimiento" icon="checkmark" onPress={handleSubmit(onSubmit)} />
+      <PrimaryButton
+        label={transaction ? 'Actualizar movimiento' : 'Guardar movimiento'}
+        icon="checkmark"
+        onPress={handleSubmit(onSubmit)}
+      />
     </ScreenLayout>
   );
 }

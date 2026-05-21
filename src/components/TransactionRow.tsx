@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FinanceCard, Transaction } from '../types/finance';
 import { formatCurrency, formatShortDate } from '../utils/format';
@@ -8,14 +8,26 @@ interface TransactionRowProps {
   transaction: Transaction;
   card?: FinanceCard;
   companionName?: string;
+  onPress?: () => void;
 }
 
-export function TransactionRow({ transaction, card, companionName }: TransactionRowProps) {
+export function TransactionRow({ transaction, card, companionName, onPress }: TransactionRowProps) {
   const colors = usePalette();
   const positive = transaction.type === 'income' || transaction.type === 'debtPayment';
 
   return (
-    <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          opacity: pressed ? 0.84 : 1,
+        },
+      ]}
+    >
       <View style={[styles.marker, { backgroundColor: positive ? colors.available : colors.debt }]} />
       <View style={styles.copy}>
         <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
@@ -23,6 +35,9 @@ export function TransactionRow({ transaction, card, companionName }: Transaction
         </Text>
         <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
           {transaction.category} · {card?.name ?? 'Tarjeta eliminada'}
+          {transaction.installments && transaction.installments > 1
+            ? ` · ${transaction.installments} cuotas`
+            : ''}
           {companionName ? ` · ${companionName}` : ''}
         </Text>
       </View>
@@ -33,7 +48,7 @@ export function TransactionRow({ transaction, card, companionName }: Transaction
         </Text>
         <Text style={[styles.date, { color: colors.muted }]}>{formatShortDate(transaction.date)}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

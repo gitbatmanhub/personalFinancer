@@ -65,6 +65,14 @@ export function CardDetailScreen({ navigation, route }: Props) {
           accent={colors.available}
         />
         <MetricTile compact label="Deuda" value={formatCurrency(card.currentDebt)} accent={colors.debt} />
+        {card.type === 'credit' ? (
+          <MetricTile
+            compact
+            label="Deuda mensual base"
+            value={formatCurrency(card.monthlyDebtBase ?? 0)}
+            accent={colors.warning}
+          />
+        ) : null}
       </View>
       <View style={styles.actions}>
         <PrimaryButton label="Editar" icon="create-outline" onPress={() => navigation.navigate('CardForm', { cardId: card.id })} />

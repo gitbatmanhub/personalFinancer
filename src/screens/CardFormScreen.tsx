@@ -29,6 +29,7 @@ export function CardFormScreen({ navigation, route }: Props) {
       availableBalance: card?.availableBalance ?? 0,
       creditLimit: card?.creditLimit ?? 1200,
       currentDebt: card?.currentDebt ?? 0,
+      monthlyDebtBase: card?.monthlyDebtBase ?? 0,
       color: card?.color ?? cardColors[0],
       icon: card?.icon ?? 'card',
       statementDate: card?.statementDate ?? '',
@@ -43,6 +44,7 @@ export function CardFormScreen({ navigation, route }: Props) {
       availableBalance: values.type === 'credit' ? 0 : values.availableBalance,
       creditLimit: values.type === 'credit' ? values.creditLimit : undefined,
       currentDebt: values.type === 'credit' ? values.currentDebt : 0,
+      monthlyDebtBase: values.type === 'credit' ? values.monthlyDebtBase : undefined,
       statementDate: values.type === 'credit' ? values.statementDate : undefined,
       paymentDueDate: values.type === 'credit' ? values.paymentDueDate : undefined,
     };
@@ -78,6 +80,13 @@ export function CardFormScreen({ navigation, route }: Props) {
         <>
           <ControlledField control={control} name="creditLimit" label="Credito total" keyboardType="decimal-pad" numeric />
           <ControlledField control={control} name="currentDebt" label="Deuda actual" keyboardType="decimal-pad" numeric />
+          <ControlledField
+            control={control}
+            name="monthlyDebtBase"
+            label="Deuda mensual base"
+            keyboardType="decimal-pad"
+            numeric
+          />
           <ControlledField control={control} name="statementDate" label="Dia de corte" keyboardType="number-pad" placeholder="12" />
           <ControlledField control={control} name="paymentDueDate" label="Dia de pago" keyboardType="number-pad" placeholder="28" />
         </>
